@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>308 Words - 90% Quran</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Noto Nastaliq Urdu for proper script rendering -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #f8fafc;
+        }
+        .urdu-text {
+            font-family: 'Noto Nastaliq Urdu', serif;
+            line-height: 2.2; /* Extra height for Nastaliq calligraphic ascenders */
+        }
+        .arabic-text {
+            font-family: 'Noto Nastaliq Urdu', serif; /* Using same font for consistency, or could use standard Arabic font */
+            line-height: 1.8;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .pattern-bg {
+            background-image: radial-gradient(#10b981 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.05;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Icons (Inline SVGs to avoid dependency issues) ---
+        const IconBase = ({ children, size = 24, className = "" }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const BookOpen = (props) => (
+            <IconBase {...props}>
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </IconBase>
+        );
+
+        const Search = (props) => (
+            <IconBase {...props}>
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+            </IconBase>
+        );
+
+        const BarChart3 = (props) => (
+            <IconBase {...props}>
+                <path d="M3 3v18h18" />
+                <path d="M18 17V9" />
+                <path d="M13 17V5" />
+                <path d="M8 17v-3" />
+            </IconBase>
+        );
+
+        const Brain = (props) => (
+            <IconBase {...props}>
+                <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z" />
+                <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" />
+            </IconBase>
+        );
+
+        const CheckCircle2 = (props) => (
+            <IconBase {...props}>
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 2 2 4-4" />
+            </IconBase>
+        );
+
+        const Languages = (props) => (
+            <IconBase {...props}>
+                <path d="m5 8 5-5 5 5" />
+                <path d="M12 13V3" />
+                <path d="M7 21h10" />
+                <path d="M2 17h20" />
+            </IconBase>
+        );
+
+        const ArrowRight = (props) => (
+            <IconBase {...props}>
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+            </IconBase>
+        );
+
+        const VOCAB_DATA = [
+  // --- Section 1: Urdu-Common (165 Words) ---
+  { id: 1, arabic: "الْحَمْدُ", urdu: "حمد", english: "Praise", cat: "Noun", category: "Urdu-Common" },
+  { id: 2, arabic: "لِ", urdu: "کے لیے", english: "For / To", cat: "Particle", category: "Urdu-Common" },
+  { id: 3, arabic: "رَبّ", urdu: "رب / پروردگار", english: "Lord", cat: "Attribute", category: "Urdu-Common" },
+  { id: 4, arabic: "الْعَالَمِينَ", urdu: "جہان", english: "Worlds", cat: "Noun", category: "Urdu-Common" },
+  { id: 5, arabic: "الرَّحْمَن", urdu: "رحمن", english: "Most Gracious", cat: "Attribute", category: "Urdu-Common" },
+  { id: 6, arabic: "الرَّحِيم", urdu: "نہایت رحم والا", english: "Merciful", cat: "Attribute", category: "Urdu-Common" },
+  { id: 7, arabic: "مَلِك", urdu: "بادشاہ / مالک", english: "King / Master", cat: "Attribute", category: "Urdu-Common" },
+  { id: 8, arabic: "يَوْم", urdu: "دن", english: "Day", cat: "Time", category: "Urdu-Common" },
+  { id: 9, arabic: "وَ", urdu: "اور", english: "And", cat: "Particle", category: "Urdu-Common" },
+  { id: 10, arabic: "عَنْ", urdu: "سے / بارے میں", english: "From / About", cat: "Particle", category: "Urdu-Common" },
+  { id: 11, arabic: "نا", urdu: "ہمارا", english: "Our / Us", cat: "Pronoun", category: "Urdu-Common" },
+  { id: 12, arabic: "الصِّرَاط", urdu: "راستہ", english: "Path", cat: "Noun", category: "Urdu-Common" },
+  { id: 13, arabic: "الْمُسْتَقِيم", urdu: "سیدھا", english: "Straight", cat: "Attribute", category: "Urdu-Common" },
+  { id: 14, arabic: "عَلَى", urdu: "پر", english: "Upon / On", cat: "Particle", category: "Urdu-Common" },
+  { id: 15, arabic: "غَيْر", urdu: "سوا / علاوہ", english: "Other than", cat: "Particle", category: "Urdu-Common" },
+  { id: 16, arabic: "الْمَغْضُوب", urdu: "جن پر غضب کیا گیا", english: "Those who earned anger", cat: "Noun", category: "Urdu-Common" },
+  { id: 17, arabic: "لَا", urdu: "نہیں", english: "No / Not", cat: "Negation", category: "Urdu-Common" },
+  { id: 18, arabic: "بِ", urdu: "ساتھ / سے", english: "With / By", cat: "Particle", category: "Urdu-Common" },
+  { id: 19, arabic: "اسْم", urdu: "نام", english: "Name", cat: "Noun", category: "Urdu-Common" },
+  { id: 20, arabic: "الله", urdu: "اللہ", english: "Allah", cat: "Noun", category: "Urdu-Common" },
+  { id: 21, arabic: "مِنْ", urdu: "سے", english: "From", cat: "Particle", category: "Urdu-Common" },
+  { id: 22, arabic: "الشَّيْطَان", urdu: "شیطان", english: "Satan", cat: "Noun", category: "Urdu-Common" },
+  { id: 23, arabic: "إِلَى", urdu: "طرف", english: "To / Towards", cat: "Particle", category: "Urdu-Common" },
+  { id: 24, arabic: "فِي", urdu: "میں", english: "In", cat: "Particle", category: "Urdu-Common" },
+  { id: 25, arabic: "بَيْنَ", urdu: "درمیان", english: "Between", cat: "Location", category: "Urdu-Common" },
+  { id: 26, arabic: "أَبَد", urdu: "ہمیشہ", english: "Ever", cat: "Time", category: "Urdu-Common" },
+  { id: 27, arabic: "كُلّ", urdu: "سب / ہر", english: "All / Every", cat: "Noun", category: "Urdu-Common" },
+  { id: 28, arabic: "تَحْت", urdu: "نیچے", english: "Under / Beneath", cat: "Location", category: "Urdu-Common" },
+  { id: 29, arabic: "فَوْق", urdu: "اوپر", english: "Above", cat: "Location", category: "Urdu-Common" },
+  { id: 30, arabic: "كِتَاب", urdu: "کتاب", english: "Book", cat: "Noun", category: "Urdu-Common" },
+  { id: 31, arabic: "رِزْق", urdu: "رزق", english: "Provision", cat: "Noun", category: "Urdu-Common" },
+  { id: 32, arabic: "قَبْل", urdu: "پہلے", english: "Before", cat: "Location", category: "Urdu-Common" },
+  { id: 33, arabic: "آخِرَة", urdu: "آخرت", english: "Hereafter", cat: "Noun", category: "Urdu-Common" },
+  { id: 34, arabic: "هُدًى", urdu: "ہدایت", english: "Guidance", cat: "Noun", category: "Urdu-Common" },
+  { id: 35, arabic: "حَتَّى", urdu: "یہاں تک کہ", english: "Until", cat: "Particle", category: "Urdu-Common" },
+  { id: 36, arabic: "غَيْب", urdu: "چھپا ہوا / غیب", english: "Unseen", cat: "Noun", category: "Urdu-Common" },
+  { id: 37, arabic: "قَلْب", urdu: "دل", english: "Heart", cat: "Noun", category: "Urdu-Common" },
+  { id: 38, arabic: "عَذَاب", urdu: "عذاب", english: "Punishment", cat: "Noun", category: "Urdu-Common" },
+  { id: 39, arabic: "مَرَض", urdu: "بیماری", english: "Disease", cat: "Noun", category: "Urdu-Common" },
+  { id: 40, arabic: "و", urdu: "قسم (واللہ)", english: "By (Oath)", cat: "Particle", category: "Urdu-Common" },
+  { id: 41, arabic: "فَسَاد", urdu: "جھگڑا / فساد", english: "Mischief / Corruption", cat: "Noun", category: "Urdu-Common" },
+  { id: 42, arabic: "إِلٰه", urdu: "معبود", english: "God / Deity", cat: "Noun", category: "Urdu-Common" },
+  { id: 43, arabic: "تِجَارَة", urdu: "تجارت", english: "Trade / Commerce", cat: "Noun", category: "Urdu-Common" },
+  { id: 44, arabic: "مَثَل", urdu: "مثال", english: "Example", cat: "Noun", category: "Urdu-Common" },
+  { id: 45, arabic: "حَوْل", urdu: "ارد گرد", english: "Around", cat: "Location", category: "Urdu-Common" },
+  { id: 46, arabic: "أَهْل", urdu: "والے / اہل", english: "People / Family", cat: "Noun", category: "Urdu-Common" },
+  { id: 47, arabic: "سَمَاء", urdu: "آسمان", english: "Sky / Heaven", cat: "Noun", category: "Urdu-Common" },
+  { id: 48, arabic: "بَرْق", urdu: "بجلی", english: "Lightning", cat: "Noun", category: "Urdu-Common" },
+  { id: 49, arabic: "مَوْت", urdu: "موت", english: "Death", cat: "Noun", category: "Urdu-Common" },
+  { id: 50, arabic: "مُحِيط", urdu: "گھیرنے والا", english: "Encompassing", cat: "Attribute", category: "Urdu-Common" },
+  { id: 51, arabic: "شَيْء", urdu: "چیز", english: "Thing", cat: "Noun", category: "Urdu-Common" },
+  { id: 52, arabic: "آيَة", urdu: "نشانی / آیت", english: "Sign / Verse", cat: "Noun", category: "Urdu-Common" },
+  { id: 53, arabic: "ثَمَرَات", urdu: "پھل / ثمرات", english: "Fruits", cat: "Noun", category: "Urdu-Common" },
+  { id: 54, arabic: "مُؤْمِن", urdu: "ایمان والا / مومن", english: "Believer", cat: "Noun", category: "Urdu-Common" },
+  { id: 55, arabic: "كَافِر", urdu: "انکار کرنے والا / کافر", english: "Disbeliever", cat: "Noun", category: "Urdu-Common" },
+  { id: 56, arabic: "صَالِح", urdu: "نیک", english: "Righteous", cat: "Attribute", category: "Urdu-Common" },
+  { id: 57, arabic: "بَعْد", urdu: "بعد", english: "After", cat: "Location", category: "Urdu-Common" },
+  { id: 58, arabic: "أَزْوَاج", urdu: "بیویاں / جوڑے", english: "Spouses / Pairs", cat: "Noun", category: "Urdu-Common" },
+  { id: 59, arabic: "حَقّ", urdu: "سچ / حق", english: "Truth / Right", cat: "Noun", category: "Urdu-Common" },
+  { id: 60, arabic: "بَيْت", urdu: "گھر", english: "House", cat: "Noun", category: "Urdu-Common" },
+  { id: 61, arabic: "كَثِير", urdu: "زیادہ / بہت", english: "Many / Much", cat: "Attribute", category: "Urdu-Common" },
+  { id: 62, arabic: "عَهْد", urdu: "وعدہ / عہد", english: "Covenant / Promise", cat: "Noun", category: "Urdu-Common" },
+  { id: 63, arabic: "بَعِيد", urdu: "دور", english: "Far / Distant", cat: "Attribute", category: "Urdu-Common" },
+  { id: 64, arabic: "خَلِيفَة", urdu: "نائب / خلیفہ", english: "Vicegerent", cat: "Noun", category: "Urdu-Common" },
+  { id: 65, arabic: "جَهَنَّم", urdu: "دوزخ / جہنم", english: "Hell", cat: "Noun", category: "Urdu-Common" },
+  { id: 66, arabic: "جَنَّة", urdu: "جنت / باغ", english: "Paradise / Garden", cat: "Noun", category: "Urdu-Common" },
+  { id: 67, arabic: "مُخْتَلِف", urdu: "مختلف", english: "Different", cat: "Attribute", category: "Urdu-Common" },
+  { id: 68, arabic: "شَرّ", urdu: "برائی / شر", english: "Evil / Bad", cat: "Noun", category: "Urdu-Common" },
+  { id: 69, arabic: "إِبْلِيس", urdu: "ابلیس", english: "Iblis", cat: "Noun", category: "Urdu-Common" },
+  { id: 70, arabic: "بَعْض", urdu: "بعض / کچھ", english: "Some", cat: "Noun", category: "Urdu-Common" },
+  { id: 71, arabic: "مَتَاع", urdu: "سامان / متاع", english: "Provision / Goods", cat: "Noun", category: "Urdu-Common" },
+  { id: 72, arabic: "كَلِمَات", urdu: "الفاظ / کلمات", english: "Words", cat: "Noun", category: "Urdu-Common" },
+  { id: 73, arabic: "خَوْف", urdu: "خوف", english: "Fear", cat: "Noun", category: "Urdu-Common" },
+  { id: 74, arabic: "حُزْن", urdu: "غم", english: "Grief / Sorrow", cat: "Noun", category: "Urdu-Common" },
+  { id: 75, arabic: "قَلِيل", urdu: "تھوڑا", english: "Few / Little", cat: "Attribute", category: "Urdu-Common" },
+  { id: 76, arabic: "نَفْس", urdu: "جان / نفس", english: "Soul / Self", cat: "Noun", category: "Urdu-Common" },
+  { id: 77, arabic: "شَفَاعَة", urdu: "شفاعت", english: "Intercession", cat: "Noun", category: "Urdu-Common" },
+  { id: 78, arabic: "عَدْل", urdu: "عدل / انصاف", english: "Justice", cat: "Noun", category: "Urdu-Common" },
+  { id: 79, arabic: "بَلَاء", urdu: "آزمائش / بلا", english: "Trial / Test", cat: "Noun", category: "Urdu-Common" },
+  { id: 80, arabic: "بَحْر", urdu: "سمندر", english: "Sea", cat: "Noun", category: "Urdu-Common" },
+  { id: 81, arabic: "لَيْلَة", urdu: "رات", english: "Night", cat: "Time", category: "Urdu-Common" },
+  { id: 82, arabic: "نَهَار", urdu: "دن", english: "Day", cat: "Time", category: "Urdu-Common" },
+  { id: 83, arabic: "بَاب", urdu: "دروازہ", english: "Door / Gate", cat: "Noun", category: "Urdu-Common" },
+  { id: 84, arabic: "مَا", urdu: "جو / نہیں", english: "What / Not", cat: "Relative", category: "Urdu-Common" },
+  { id: 85, arabic: "ذِكْر", urdu: "ذکر / یاد", english: "Remembrance", cat: "Noun", category: "Urdu-Common" },
+  { id: 86, arabic: "طَعَام", urdu: "کھانا", english: "Food", cat: "Noun", category: "Urdu-Common" },
+  { id: 87, arabic: "خَيْر", urdu: "بہتر / نیکی", english: "Good / Better", cat: "Noun", category: "Urdu-Common" },
+  { id: 88, arabic: "شَاهِد", urdu: "گواہ", english: "Witness", cat: "Noun", category: "Urdu-Common" },
+  { id: 89, arabic: "قِبْلَة", urdu: "قبلہ / رخ", english: "Direction", cat: "Noun", category: "Urdu-Common" },
+  { id: 90, arabic: "نُور", urdu: "نور / روشنی", english: "Light", cat: "Noun", category: "Urdu-Common" },
+  { id: 91, arabic: "قُوَّة", urdu: "طاقت / قوت", english: "Power / Strength", cat: "Noun", category: "Urdu-Common" },
+  { id: 92, arabic: "سفر", urdu: "سفر", english: "Travel", cat: "Noun", category: "Urdu-Common" },
+  { id: 93, arabic: "مَاء", urdu: "پانی", english: "Water", cat: "Noun", category: "Urdu-Common" },
+  { id: 94, arabic: "حَرَام", urdu: "حرام / ممنوع", english: "Forbidden", cat: "Noun", category: "Urdu-Common" },
+  { id: 95, arabic: "طَيِّبَات", urdu: "پاکیزہ چیزیں", english: "Good things", cat: "Noun", category: "Urdu-Common" },
+  { id: 96, arabic: "خَمْر", urdu: "شراب", english: "Wine / Intoxicant", cat: "Noun", category: "Urdu-Common" },
+  { id: 97, arabic: "صِيَام", urdu: "روزہ", english: "Fasting", cat: "Noun", category: "Urdu-Common" },
+  { id: 98, arabic: "دُعَاء", urdu: "دعا / پکار", english: "Supplication", cat: "Noun", category: "Urdu-Common" },
+  { id: 99, arabic: "فِتْنَة", urdu: "آزمائش / فتنہ", english: "Trial / Discord", cat: "Noun", category: "Urdu-Common" },
+  { id: 100, arabic: "مَسْجِد", urdu: "مسجد", english: "Mosque", cat: "Noun", category: "Urdu-Common" },
+  { id: 101, arabic: "حَجّ", urdu: "حج", english: "Pilgrimage", cat: "Noun", category: "Urdu-Common" },
+  { id: 102, arabic: "فَسَاد", urdu: "جھگڑا", english: "Mischief", cat: "Noun", category: "Urdu-Common" },
+  { id: 103, arabic: "سِلْم", urdu: "اسلام / سلامتی", english: "Peace", cat: "Noun", category: "Urdu-Common" },
+  { id: 104, arabic: "حُكْم", urdu: "حکم / فیصلہ", english: "Judgment / Decree", cat: "Noun", category: "Urdu-Common" },
+  { id: 105, arabic: "مُصِيبَة", urdu: "مصیبت", english: "Calamity / Disaster", cat: "Noun", category: "Urdu-Common" },
+  { id: 106, arabic: "صَلَوٰت", urdu: "نمازیں / درود", english: "Prayers", cat: "Noun", category: "Urdu-Common" },
+  { id: 107, arabic: "قَرْض", urdu: "قرض", english: "Loan", cat: "Noun", category: "Urdu-Common" },
+  { id: 108, arabic: "حِكْمَة", urdu: "حکمت / دانائی", english: "Wisdom", cat: "Noun", category: "Urdu-Common" },
+  { id: 109, arabic: "وَلِيّ", urdu: "دوست / مددگار", english: "Friend / Ally", cat: "Noun", category: "Urdu-Common" },
+  { id: 110, arabic: "ظُلُمَات", urdu: "اندھیرے", english: "Darkness", cat: "Noun", category: "Urdu-Common" },
+  { id: 111, arabic: "حِسَاب", urdu: "حساب", english: "Account", cat: "Noun", category: "Urdu-Common" },
+  { id: 112, arabic: "مُلْك", urdu: "بادشاہی / ملک", english: "Dominion / Kingdom", cat: "Noun", category: "Urdu-Common" },
+  { id: 113, arabic: "بِشَارَة", urdu: "خوشخبری", english: "Glad tidings", cat: "Noun", category: "Urdu-Common" },
+  { id: 114, arabic: "شَدِيد", urdu: "سخت / شدید", english: "Severe / Intense", cat: "Attribute", category: "Urdu-Common" },
+  { id: 115, arabic: "غَنِيّ", urdu: "بے نیاز / غنی", english: "Rich / Independent", cat: "Attribute", category: "Urdu-Common" },
+  { id: 116, arabic: "صُدُور", urdu: "سینے", english: "Chests / Breasts", cat: "Noun", category: "Urdu-Common" },
+  { id: 117, arabic: "أَمَانَة", urdu: "امانت", english: "Trust", cat: "Noun", category: "Urdu-Common" },
+  { id: 118, arabic: "عَدُوّ", urdu: "دشمن", english: "Enemy", cat: "Noun", category: "Urdu-Common" },
+  { id: 119, arabic: "شَهَادَة", urdu: "گواہی", english: "Testimony", cat: "Noun", category: "Urdu-Common" },
+  { id: 120, arabic: "عَالِم", urdu: "جاننے والا / عالم", english: "Knower / Scholar", cat: "Noun", category: "Urdu-Common" },
+  { id: 121, arabic: "أَمَان", urdu: "امن / سلامتی", english: "Peace / Safety", cat: "Noun", category: "Urdu-Common" },
+  { id: 122, arabic: "حَيَاة", urdu: "زندگی", english: "Life", cat: "Noun", category: "Urdu-Common" },
+  { id: 123, arabic: "قِيَامَة", urdu: "قیامت", english: "Resurrection", cat: "Noun", category: "Urdu-Common" },
+  { id: 124, arabic: "قُوَّة", urdu: "قوت", english: "Strength", cat: "Noun", category: "Urdu-Common" },
+  { id: 125, arabic: "عِزَّة", urdu: "عزت / غلبہ", english: "Honor / Might", cat: "Noun", category: "Urdu-Common" },
+  { id: 126, arabic: "لَعْنَة", urdu: "لعنت", english: "Curse", cat: "Noun", category: "Urdu-Common" },
+  { id: 127, arabic: "رُوح", urdu: "روح", english: "Spirit / Soul", cat: "Noun", category: "Urdu-Common" },
+  { id: 128, arabic: "مَلَائِكَة", urdu: "فرشتے", english: "Angels", cat: "Noun", category: "Urdu-Common" },
+  { id: 129, arabic: "رَسُول", urdu: "رسول", english: "Messenger", cat: "Noun", category: "Urdu-Common" },
+  { id: 130, arabic: "نَبِيّ", urdu: "نبی", english: "Prophet", cat: "Noun", category: "Urdu-Common" },
+  { id: 131, arabic: "أَرْض", urdu: "زمین", english: "Earth", cat: "Noun", category: "Urdu-Common" },
+  { id: 132, arabic: "شَمْس", urdu: "سورج", english: "Sun", cat: "Noun", category: "Urdu-Common" },
+  { id: 133, arabic: "قَمَر", urdu: "چاند", english: "Moon", cat: "Noun", category: "Urdu-Common" },
+  { id: 134, arabic: "نُور", urdu: "نور", english: "Light", cat: "Noun", category: "Urdu-Common" },
+  { id: 135, arabic: "نَار", urdu: "آگ", english: "Fire", cat: "Noun", category: "Urdu-Common" },
+  { id: 136, arabic: "جِبَال", urdu: "پہاڑ", english: "Mountains", cat: "Noun", category: "Urdu-Common" },
+  { id: 137, arabic: "نَاس", urdu: "لوگ", english: "Mankind / People", cat: "Noun", category: "Urdu-Common" },
+  { id: 138, arabic: "رِجَال", urdu: "مرد", english: "Men", cat: "Noun", category: "Urdu-Common" },
+  { id: 139, arabic: "نِسَاء", urdu: "عورتیں", english: "Women", cat: "Noun", category: "Urdu-Common" },
+  { id: 140, arabic: "وَلَد", urdu: "لڑکا / بیٹا", english: "Boy / Son", cat: "Noun", category: "Urdu-Common" },
+  { id: 141, arabic: "أَب", urdu: "باپ", english: "Father", cat: "Noun", category: "Urdu-Common" },
+  { id: 142, arabic: "أُمّ", urdu: "ماں", english: "Mother", cat: "Noun", category: "Urdu-Common" },
+  { id: 143, arabic: "أَخ", urdu: "بھائی", english: "Brother", cat: "Noun", category: "Urdu-Common" },
+  { id: 144, arabic: "قَوْم", urdu: "قوم", english: "People / Nation", cat: "Noun", category: "Urdu-Common" },
+  { id: 145, arabic: "دِين", urdu: "دین / طریقہ", english: "Religion / Way", cat: "Noun", category: "Urdu-Common" },
+  { id: 146, arabic: "صَلَاة", urdu: "نماز", english: "Prayer", cat: "Noun", category: "Urdu-Common" },
+  { id: 147, arabic: "زَكَاة", urdu: "زکوٰۃ", english: "Charity", cat: "Noun", category: "Urdu-Common" },
+  { id: 148, arabic: "عَمَل", urdu: "عمل", english: "Deed", cat: "Noun", category: "Urdu-Common" },
+  { id: 149, arabic: "إِيمَان", urdu: "ایمان", english: "Faith", cat: "Noun", category: "Urdu-Common" },
+  { id: 150, arabic: "كُفْر", urdu: "کفر", english: "Disbelief", cat: "Noun", category: "Urdu-Common" },
+  { id: 151, arabic: "شِرْك", urdu: "شرک", english: "Polytheism", cat: "Noun", category: "Urdu-Common" },
+  { id: 152, arabic: "نِفَاق", urdu: "منافقت", english: "Hypocrisy", cat: "Noun", category: "Urdu-Common" },
+  { id: 153, arabic: "جِنّ", urdu: "جن", english: "Jinn", cat: "Noun", category: "Urdu-Common" },
+  { id: 154, arabic: "إِحْسَان", urdu: "احسان / نیکی", english: "Excellence", cat: "Faith", category: "Urdu-Common" },
+  { id: 155, arabic: "تَقْوى", urdu: "پرہیزگاری / تقویٰ", english: "Piety", cat: "Faith", category: "Urdu-Common" },
+  { id: 156, arabic: "صَبْر", urdu: "صبر", english: "Patience", cat: "Faith", category: "Urdu-Common" },
+  { id: 157, arabic: "تَوَكُّل", urdu: "بھروسہ کرنا", english: "Trust in Allah", cat: "Faith", category: "Urdu-Common" },
+  { id: 158, arabic: "شُكْر", urdu: "شکر", english: "Gratitude", cat: "Faith", category: "Urdu-Common" },
+  { id: 159, arabic: "تَوْبَة", urdu: "توبہ / رجوع", english: "Repentance", cat: "Faith", category: "Urdu-Common" },
+  { id: 160, arabic: "مَغْفِرَة", urdu: "بخشش", english: "Forgiveness", cat: "Faith", category: "Urdu-Common" },
+  { id: 161, arabic: "بَرَكَة", urdu: "برکت", english: "Blessing", cat: "Noun", category: "Urdu-Common" },
+  { id: 162, arabic: "رَحْمَة", urdu: "رحمت", english: "Mercy", cat: "Noun", category: "Urdu-Common" },
+  { id: 163, arabic: "عِلْم", urdu: "علم", english: "Knowledge", cat: "Noun", category: "Urdu-Common" },
+  { id: 164, arabic: "فَضْل", urdu: "فضل", english: "Grace", cat: "Noun", category: "Urdu-Common" },
+  { id: 165, arabic: "رِزْق", urdu: "رزق", english: "Provision", cat: "Noun", category: "Urdu-Common" },
+
+  // --- Section 2: Multi-Used (143 Words) ---
+  { id: 166, arabic: "إِنَّ", urdu: "بیشک", english: "Indeed / Surely", cat: "Emphasis", category: "Multi-Used" },
+  { id: 167, arabic: "أَنْ", urdu: "کہ", english: "That", cat: "Particle", category: "Multi-Used" },
+  { id: 168, arabic: "الَّذِي", urdu: "وہ جو (مذکر)", english: "Who / Which (m)", cat: "Relative", category: "Multi-Used" },
+  { id: 169, arabic: "هٰذَا", urdu: "یہ (مذکر)", english: "This (m)", cat: "Pointer", category: "Multi-Used" },
+  { id: 170, arabic: "مَعَ", urdu: "ساتھ", english: "With", cat: "Particle", category: "Multi-Used" },
+  { id: 171, arabic: "إِذَا", urdu: "جب", english: "When", cat: "Time", category: "Multi-Used" },
+  { id: 172, arabic: "ثُمَّ", urdu: "پھر", english: "Then", cat: "Particle", category: "Multi-Used" },
+  { id: 173, arabic: "أَوْ", urdu: "یا", english: "Or", cat: "Particle", category: "Multi-Used" },
+  { id: 174, arabic: "قَدْ", urdu: "تحقیق / یقیناً", english: "Already / Verily", cat: "Emphasis", category: "Multi-Used" },
+  { id: 175, arabic: "لَقَدْ", urdu: "البتہ یقیناً", english: "Indeed surely", cat: "Emphasis", category: "Multi-Used" },
+  { id: 176, arabic: "إِنْ", urdu: "اگر", english: "If", cat: "Condition", category: "Multi-Used" },
+  { id: 177, arabic: "لَمْ", urdu: "نہیں", english: "Did not", cat: "Negation", category: "Multi-Used" },
+  { id: 178, arabic: "مَنْ", urdu: "کون / جو", english: "Who / Whoever", cat: "Relative", category: "Multi-Used" },
+  { id: 179, arabic: "ذٰلِكَ", urdu: "وہ", english: "That", cat: "Pointer", category: "Multi-Used" },
+  { id: 180, arabic: "هِيَ", urdu: "وہ (مونث)", english: "She / It (f)", cat: "Pronoun", category: "Multi-Used" },
+  { id: 181, arabic: "هُوَ", urdu: "وہ (مذکر)", english: "He / It (m)", cat: "Pronoun", category: "Multi-Used" },
+  { id: 182, arabic: "نَحْنُ", urdu: "ہم", english: "We", cat: "Pronoun", category: "Multi-Used" },
+  { id: 183, arabic: "أَنْتُمْ", urdu: "تم سب", english: "You all", cat: "Pronoun", category: "Multi-Used" },
+  { id: 184, arabic: "الَّذِينَ", urdu: "وہ لوگ جو", english: "Those who", cat: "Relative", category: "Multi-Used" },
+  { id: 185, arabic: "أُولٰئِكَ", urdu: "وہی لوگ", english: "Those", cat: "Pointer", category: "Multi-Used" },
+  { id: 186, arabic: "لَمَّا", urdu: "جب / اب تک نہیں", english: "When / Not yet", cat: "Time", category: "Multi-Used" },
+  { id: 187, arabic: "بَلْ", urdu: "بلکہ", english: "Rather", cat: "Particle", category: "Multi-Used" },
+  { id: 188, arabic: "أَيُّ", urdu: "کون سا", english: "Which / Any", cat: "Relative", category: "Multi-Used" },
+  { id: 189, arabic: "عِنْدَ", urdu: "پاس / نزدیک", english: "Near / With", cat: "Location", category: "Multi-Used" },
+  { id: 190, arabic: "لَيْسَ", urdu: "نہیں ہے", english: "Is not", cat: "Negation", category: "Multi-Used" },
+  { id: 191, arabic: "عَلِيم", urdu: "جاننے والا", english: "Knowing", cat: "Attribute", category: "Multi-Used" },
+  { id: 192, arabic: "غَفُور", urdu: "بخشش والا", english: "Forgiving", cat: "Attribute", category: "Multi-Used" },
+  { id: 193, arabic: "جَعَلَ", urdu: "اس نے بنایا", english: "He made", cat: "Verb", category: "Multi-Used" },
+  { id: 194, arabic: "قَالَ", urdu: "اس نے کہا", english: "He said", cat: "Verb", category: "Multi-Used" },
+  { id: 195, arabic: "جَاءَ", urdu: "وہ آیا", english: "He came", cat: "Verb", category: "Multi-Used" },
+  { id: 196, arabic: "آمَنَ", urdu: "وہ ایمان لایا", english: "He believed", cat: "Verb", category: "Multi-Used" },
+  { id: 197, arabic: "كَانَ", urdu: "وہ تھا", english: "He was", cat: "Verb", category: "Multi-Used" },
+  { id: 198, arabic: "رَأَى", urdu: "اس نے دیکھا", english: "He saw", cat: "Verb", category: "Multi-Used" },
+  { id: 199, arabic: "عَلِمَ", urdu: "اس نے جانا", english: "He knew", cat: "Verb", category: "Multi-Used" },
+  { id: 200, arabic: "آتَى", urdu: "اس نے دیا", english: "He gave", cat: "Verb", category: "Multi-Used" },
+  { id: 201, arabic: "أَرَادَ", urdu: "اس نے چاہا", english: "He desired", cat: "Verb", category: "Multi-Used" },
+  { id: 202, arabic: "أَنْزَلَ", urdu: "اس نے اتارا", english: "He sent down", cat: "Verb", category: "Multi-Used" },
+  { id: 203, arabic: "خَلَقَ", urdu: "پیدا کیا", english: "Created", cat: "Verb", category: "Multi-Used" },
+  { id: 204, arabic: "أَوْحَى", urdu: "وحی کی", english: "Revealed", cat: "Verb", category: "Multi-Used" },
+  { id: 205, arabic: "عَصَى", urdu: "نافرمانی کی", english: "Disobeyed", cat: "Verb", category: "Multi-Used" },
+  { id: 206, arabic: "تَابَ", urdu: "توبہ کی", english: "Repented", cat: "Verb", category: "Multi-Used" },
+  { id: 207, arabic: "هَدَى", urdu: "ہدایت دی", english: "Guided", cat: "Verb", category: "Multi-Used" },
+  { id: 208, arabic: "ضَلَّ", urdu: "گمراہ ہوا", english: "Went astray", cat: "Verb", category: "Multi-Used" },
+  { id: 209, arabic: "دَعَا", urdu: "پکارا", english: "Called", cat: "Verb", category: "Multi-Used" },
+  { id: 210, arabic: "سَأَلَ", urdu: "سوال کیا", english: "Asked", cat: "Verb", category: "Multi-Used" },
+  { id: 211, arabic: "أَمَرَ", urdu: "حکم دیا", english: "Commanded", cat: "Verb", category: "Multi-Used" },
+  { id: 212, arabic: "شَاءَ", urdu: "چاہا", english: "Willed", cat: "Verb", category: "Multi-Used" },
+  { id: 213, arabic: "نَصَرَ", urdu: "مدد کی", english: "Helped", cat: "Verb", category: "Multi-Used" },
+  { id: 214, arabic: "ظَلَمَ", urdu: "ظلم کیا", english: "Oppressed", cat: "Verb", category: "Multi-Used" },
+  { id: 215, arabic: "غَفَرَ", urdu: "بخش دیا", english: "Forgave", cat: "Verb", category: "Multi-Used" },
+  { id: 216, arabic: "رَحِمَ", urdu: "رحم کیا", english: "Had mercy", cat: "Verb", category: "Multi-Used" },
+  { id: 217, arabic: "عَبَدَ", urdu: "عبادت کی", english: "Worshipped", cat: "Verb", category: "Multi-Used" },
+  { id: 218, arabic: "فَعَلَ", urdu: "کیا", english: "Did", cat: "Verb", category: "Multi-Used" },
+  { id: 219, arabic: "كَذَّبَ", urdu: "جھٹلایا", english: "Denied", cat: "Verb", category: "Multi-Used" },
+  { id: 220, arabic: "قَدَرَ", urdu: "قدرت رکھی", english: "Decreed / Able", cat: "Verb", category: "Multi-Used" },
+  { id: 221, arabic: "بَعَثَ", urdu: "بھیجا / اٹھایا", english: "Sent / Raised", cat: "Verb", category: "Multi-Used" },
+  { id: 222, arabic: "خَرَجَ", urdu: "نکلا", english: "Came out", cat: "Verb", category: "Multi-Used" },
+  { id: 223, arabic: "دَخَلَ", urdu: "داخل ہوا", english: "Entered", cat: "Verb", category: "Multi-Used" },
+  { id: 224, arabic: "رَجَعَ", urdu: "لوٹا", english: "Returned", cat: "Verb", category: "Multi-Used" },
+  { id: 225, arabic: "أَخَذَ", urdu: "پکڑا / لیا", english: "Took / Seized", cat: "Verb", category: "Multi-Used" },
+  { id: 226, arabic: "أَكَلَ", urdu: "کھایا", english: "Ate", cat: "Verb", category: "Multi-Used" },
+  { id: 227, arabic: "شَرِبَ", urdu: "پیا", english: "Drank", cat: "Verb", category: "Multi-Used" },
+  { id: 228, arabic: "مَاتَ", urdu: "مر گیا", english: "Died", cat: "Verb", category: "Multi-Used" },
+  { id: 229, arabic: "أَحْيَا", urdu: "زندہ کیا", english: "Gave life", cat: "Verb", category: "Multi-Used" },
+  { id: 230, arabic: "قَتَلَ", urdu: "قتل کیا", english: "Killed", cat: "Verb", category: "Multi-Used" },
+  { id: 231, arabic: "نَظَرَ", urdu: "دیکھا / غور کیا", english: "Looked", cat: "Verb", category: "Multi-Used" },
+  { id: 232, arabic: "سَمِعَ", urdu: "سنا", english: "Heard", cat: "Verb", category: "Multi-Used" },
+  { id: 233, arabic: "أَبْصَرَ", urdu: "دیکھا", english: "Saw", cat: "Verb", category: "Multi-Used" },
+  { id: 234, arabic: "بَشَّرَ", urdu: "خوشخبری دی", english: "Gave glad tidings", cat: "Verb", category: "Multi-Used" },
+  { id: 235, arabic: "أَنْذَرَ", urdu: "ڈرا دیا", english: "Warned", cat: "Verb", category: "Multi-Used" },
+  { id: 236, arabic: "أَطَاعَ", urdu: "اطاعت کی", english: "Obeyed", cat: "Verb", category: "Multi-Used" },
+  { id: 237, arabic: "خَافَ", urdu: "ڈرا", english: "Feared", cat: "Verb", category: "Multi-Used" },
+  { id: 238, arabic: "رَجَا", urdu: "امید کی", english: "Hoped", cat: "Verb", category: "Multi-Used" },
+  { id: 239, arabic: "أَحَبَّ", urdu: "محبت کی", english: "Loved", cat: "Verb", category: "Multi-Used" },
+  { id: 240, arabic: "كَرِهَ", urdu: "ناپسند کیا", english: "Hated", cat: "Verb", category: "Multi-Used" },
+  { id: 241, arabic: "فَرِحَ", urdu: "خوش ہوا", english: "Rejoiced", cat: "Verb", category: "Multi-Used" },
+  { id: 242, arabic: "ضَحِكَ", urdu: "ہنسا", english: "Laughed", cat: "Verb", category: "Multi-Used" },
+  { id: 243, arabic: "بَكَى", urdu: "رویا", english: "Cried", cat: "Verb", category: "Multi-Used" },
+  { id: 244, arabic: "سَجَدَ", urdu: "سجدہ کیا", english: "Prostrated", cat: "Verb", category: "Multi-Used" },
+  { id: 245, arabic: "رَكَعَ", urdu: "رکوع کیا", english: "Bowed", cat: "Verb", category: "Multi-Used" },
+  { id: 246, arabic: "قَامَ", urdu: "کھڑا ہوا", english: "Stood", cat: "Verb", category: "Multi-Used" },
+  { id: 247, arabic: "قَعَدَ", urdu: "بیٹھا", english: "Sat", cat: "Verb", category: "Multi-Used" },
+  { id: 248, arabic: "نَامَ", urdu: "سو گیا", english: "Slept", cat: "Verb", category: "Multi-Used" },
+  { id: 249, arabic: "تَلَا", urdu: "تلاوت کی", english: "Recited", cat: "Verb", category: "Multi-Used" },
+  { id: 250, arabic: "تَفَكَّرَ", urdu: "غور کیا", english: "Reflected", cat: "Verb", category: "Multi-Used" },
+  { id: 251, arabic: "تَعَلَّمَ", urdu: "سیکھا", english: "Learned", cat: "Verb", category: "Multi-Used" },
+  { id: 252, arabic: "عَلَّمَ", urdu: "سکھایا", english: "Taught", cat: "Verb", category: "Multi-Used" },
+  { id: 253, arabic: "فَهِمَ", urdu: "سمجھا", english: "Understood", cat: "Verb", category: "Multi-Used" },
+  { id: 254, arabic: "كَتَبَ", urdu: "لکھا", english: "Wrote", cat: "Verb", category: "Multi-Used" },
+  { id: 255, arabic: "قَرَأَ", urdu: "پڑھا", english: "Read", cat: "Verb", category: "Multi-Used" },
+  { id: 256, arabic: "جَاهَدَ", urdu: "جہاد کیا", english: "Strived", cat: "Verb", category: "Multi-Used" },
+  { id: 257, arabic: "قَاتَلَ", urdu: "لڑائی کی", english: "Fought", cat: "Verb", category: "Multi-Used" },
+  { id: 258, arabic: "هَاجَرَ", urdu: "ہجرت کی", english: "Migrated", cat: "Verb", category: "Multi-Used" },
+  { id: 259, arabic: "أَقَامَ", urdu: "قائم کیا", english: "Established", cat: "Verb", category: "Multi-Used" },
+  { id: 260, arabic: "أَتَمَّ", urdu: "مکمل کیا", english: "Completed", cat: "Verb", category: "Multi-Used" },
+  { id: 261, arabic: "زَادَ", urdu: "زیادہ کیا", english: "Increased", cat: "Verb", category: "Multi-Used" },
+  { id: 262, arabic: "نَقَصَ", urdu: "کم کیا", english: "Decreased", cat: "Verb", category: "Multi-Used" },
+  { id: 263, arabic: "غَلَبَ", urdu: "غالب آیا", english: "Prevailed", cat: "Verb", category: "Multi-Used" },
+  { id: 264, arabic: "انْتَصَرَ", urdu: "کامیاب ہوا / بدلہ لیا", english: "Triumphed", cat: "Verb", category: "Multi-Used" },
+  { id: 265, arabic: "انْفَلَقَ", urdu: "پھٹ گیا", english: "Split", cat: "Verb", category: "Multi-Used" },
+  { id: 266, arabic: "انْزَلَقَ", urdu: "پھسل گیا", english: "Slipped", cat: "Verb", category: "Multi-Used" },
+  { id: 267, arabic: "اسْتَغْفَرَ", urdu: "بخشش مانگی", english: "Asked forgiveness", cat: "Verb", category: "Multi-Used" },
+  { id: 268, arabic: "اسْتَعَانَ", urdu: "مدد مانگی", english: "Asked help", cat: "Verb", category: "Multi-Used" },
+  { id: 269, arabic: "اسْتَكْبَرَ", urdu: "تکبر کیا", english: "Was arrogant", cat: "Verb", category: "Multi-Used" },
+  { id: 270, arabic: "اسْتَجَابَ", urdu: "قبول کیا", english: "Answered / Accepted", cat: "Verb", category: "Multi-Used" },
+  { id: 271, arabic: "اسْتَمَعَ", urdu: "غور سے سنا", english: "Listened", cat: "Verb", category: "Multi-Used" },
+  { id: 272, arabic: "اسْتَقَامَ", urdu: "سیدھا رہا", english: "Remained firm", cat: "Verb", category: "Multi-Used" },
+  { id: 273, arabic: "اسْتَعْجَلَ", urdu: "جلدی کی", english: "Hurried", cat: "Verb", category: "Multi-Used" },
+  { id: 274, arabic: "أَنَا", urdu: "میں", english: "I", cat: "Pronoun", category: "Multi-Used" },
+  { id: 275, arabic: "أَنْتَ", urdu: "تو / آپ (مذکر)", english: "You (m)", cat: "Pronoun", category: "Multi-Used" },
+  { id: 276, arabic: "هُم", urdu: "وہ سب (مذکر)", english: "They (m)", cat: "Pronoun", category: "Multi-Used" },
+  { id: 277, arabic: "أَنْتُنَّ", urdu: "تم سب (مونث)", english: "You all (f)", cat: "Pronoun", category: "Multi-Used" },
+  { id: 278, arabic: "هُنَّ", urdu: "وہ سب (مونث)", english: "They (f)", cat: "Pronoun", category: "Multi-Used" },
+  { id: 279, arabic: "إِيَّا", urdu: "صرف", english: "Alone / Only", cat: "Emphasis", category: "Multi-Used" },
+  { id: 280, arabic: "لِي", urdu: "میرے لیے", english: "For me", cat: "Pronoun", category: "Multi-Used" },
+  { id: 281, arabic: "لَكَ", urdu: "تیرے لیے", english: "For you", cat: "Pronoun", category: "Multi-Used" },
+  { id: 282, arabic: "لَهُ", urdu: "اس کے لیے", english: "For him", cat: "Pronoun", category: "Multi-Used" },
+  { id: 283, arabic: "لَنَا", urdu: "ہمارے لیے", english: "For us", cat: "Pronoun", category: "Multi-Used" },
+  { id: 284, arabic: "لَكُمْ", urdu: "تم سب کے لیے", english: "For you all", cat: "Pronoun", category: "Multi-Used" },
+  { id: 285, arabic: "لَهُمْ", urdu: "ان سب کے لیے", english: "For them", cat: "Pronoun", category: "Multi-Used" },
+  { id: 286, arabic: "مِنِّي", urdu: "مجھ سے", english: "From me", cat: "Pronoun", category: "Multi-Used" },
+  { id: 287, arabic: "مِنْكَ", urdu: "تجھ سے", english: "From you", cat: "Pronoun", category: "Multi-Used" },
+  { id: 288, arabic: "مِنْهُ", urdu: "اس سے", english: "From him", cat: "Pronoun", category: "Multi-Used" },
+  { id: 289, arabic: "مِنَّا", urdu: "ہم سے", english: "From us", cat: "Pronoun", category: "Multi-Used" },
+  { id: 290, arabic: "مِنْكُمْ", urdu: "تم سب سے", english: "From you all", cat: "Pronoun", category: "Multi-Used" },
+  { id: 291, arabic: "مِنْهُمْ", urdu: "ان سب سے", english: "From them", cat: "Pronoun", category: "Multi-Used" },
+  { id: 292, arabic: "عَلَيَّ", urdu: "مجھ پر", english: "Upon me", cat: "Pronoun", category: "Multi-Used" },
+  { id: 293, arabic: "عَلَيْكَ", urdu: "تجھ پر", english: "Upon you", cat: "Pronoun", category: "Multi-Used" },
+  { id: 294, arabic: "عَلَيْهِ", urdu: "اس پر", english: "Upon him", cat: "Pronoun", category: "Multi-Used" },
+  { id: 295, arabic: "عَلَيْنَا", urdu: "ہم پر", english: "Upon us", cat: "Pronoun", category: "Multi-Used" },
+  { id: 296, arabic: "عَلَيْكُمْ", urdu: "تم سب پر", english: "Upon you all", cat: "Pronoun", category: "Multi-Used" },
+  { id: 297, arabic: "عَلَيْهِمْ", urdu: "ان سب پر", english: "Upon them", cat: "Pronoun", category: "Multi-Used" },
+  { id: 298, arabic: "بِي", urdu: "میرے ساتھ", english: "With me", cat: "Pronoun", category: "Multi-Used" },
+  { id: 299, arabic: "بِكَ", urdu: "تیرے ساتھ", english: "With you", cat: "Pronoun", category: "Multi-Used" },
+  { id: 300, arabic: "بِهِ", urdu: "اس کے ساتھ", english: "With him", cat: "Pronoun", category: "Multi-Used" },
+  { id: 301, arabic: "بِنَا", urdu: "ہمارے ساتھ", english: "With us", cat: "Pronoun", category: "Multi-Used" },
+  { id: 302, arabic: "بِكُمْ", urdu: "تم سب کے ساتھ", english: "With you all", cat: "Pronoun", category: "Multi-Used" },
+  { id: 303, arabic: "بِهِمْ", urdu: "ان سب کے ساتھ", english: "With them", cat: "Pronoun", category: "Multi-Used" },
+  { id: 304, arabic: "إِلَيَّ", urdu: "میری طرف", english: "Towards me", cat: "Pronoun", category: "Multi-Used" },
+  { id: 305, arabic: "إِلَيْكَ", urdu: "تیری طرف", english: "Towards you", cat: "Pronoun", category: "Multi-Used" },
+  { id: 306, arabic: "إِلَيْهِ", urdu: "اس کی طرف", english: "Towards him", cat: "Pronoun", category: "Multi-Used" },
+  { id: 307, arabic: "إِلَيْنَا", urdu: "ہماری طرف", english: "Towards us", cat: "Pronoun", category: "Multi-Used" },
+  { id: 308, arabic: "إِلَيْكُمْ", urdu: "تم سب کی طرف", english: "Towards you all", cat: "Pronoun", category: "Multi-Used" }
+];
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('infographic'); // 'infographic', 'dictionary', 'flashcards'
+            
+            const renderContent = () => {
+                switch(activeTab) {
+                    case 'infographic': return <InfographicView />;
+                    case 'dictionary': return <DictionaryView />;
+                    case 'flashcards': return <FlashcardView />;
+                    default: return <InfographicView />;
+                }
+            };
+
+            return (
+                <div className="min-h-screen relative overflow-hidden">
+                    <div className="absolute inset-0 pattern-bg pointer-events-none"></div>
+                    
+                    {/* Header */}
+                    <header className="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-emerald-100">
+                        <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-emerald-600 text-white p-2 rounded-lg">
+                                    <BookOpen size={24} />
+                                </div>
+                                <div>
+                                    <h1 className="text-2xl font-bold text-slate-800 leading-none">Kaleed Tarjama Quran</h1>
+                                    <p className="text-xs text-emerald-600 font-medium tracking-wide uppercase mt-1">Dr. Mujahid Ahmad's Method</p>
+                                </div>
+                            </div>
+                            
+                            <nav className="flex gap-2 p-1 bg-slate-100 rounded-lg">
+                                <NavButton active={activeTab === 'infographic'} onClick={() => setActiveTab('infographic')} icon={<BarChart3 size={18} />} label="Overview" />
+                                <NavButton active={activeTab === 'dictionary'} onClick={() => setActiveTab('dictionary')} icon={<Search size={18} />} label="Dictionary" />
+                                <NavButton active={activeTab === 'flashcards'} onClick={() => setActiveTab('flashcards')} icon={<Brain size={18} />} label="Practice" />
+                            </nav>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto px-4 py-8">
+                        {renderContent()}
+                    </main>
+
+                    <footer className="mt-12 py-8 text-center text-slate-400 text-sm border-t border-slate-200">
+                        <p>Based on the research "Kaleed Tarjama Quran" by Dr. Mujahid Ahmad</p>
+                        <p className="mt-1">© 2024 Educational Infographic</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const NavButton = ({ active, onClick, icon, label }) => (
+            <button 
+                onClick={onClick}
+                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 text-sm font-medium ${
+                    active 
+                    ? 'bg-white text-emerald-700 shadow-sm' 
+                    : 'text-slate-500 hover:text-emerald-600'
+                }`}
+            >
+                {icon}
+                <span>{label}</span>
+            </button>
+        );
+
+        // --- View: Infographic ---
+        const InfographicView = () => {
+            return (
+                <div className="space-y-12">
+                    
+                    {/* Hero Stats */}
+                    <div className="text-center py-10 space-y-6">
+                        <h2 className="text-4xl md:text-6xl font-extrabold text-slate-800">
+                            308 Words <span className="text-emerald-500">=</span> 90%
+                        </h2>
+                        <p className="text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed">
+                            How can learning just <span className="font-bold text-slate-900">308 words</span> unlock <span className="font-bold text-emerald-600">90%</span> of the Quran's vocabulary?
+                        </p>
+                    </div>
+
+                    {/* The Formula Cards */}
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        
+                        {/* Card 1: The Magic Number */}
+                        <div className="bg-white rounded-2xl p-6 card-shadow border-t-4 border-blue-500 relative overflow-hidden group hover:translate-y-[-4px] transition-transform">
+                            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                                <Languages size={80} className="text-blue-500" />
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-700 mb-2 flex items-center gap-2">
+                                <span className="bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded">Group 1</span>
+                                Multi-Used Words
+                            </h3>
+                            <div className="text-4xl font-bold text-blue-600 mb-1">143 Words</div>
+                            <p className="text-sm text-slate-500 mb-4">Occur 38,718 times in Quran</p>
+                            <div className="bg-slate-100 rounded-lg p-3 text-sm text-slate-600">
+                                <p className="mb-2 font-semibold">Examples:</p>
+                                <div className="flex gap-2 flex-wrap urdu-text text-lg">
+                                    <span className="bg-white px-2 py-1 rounded border">مِنْ</span>
+                                    <span className="bg-white px-2 py-1 rounded border">فِي</span>
+                                    <span className="bg-white px-2 py-1 rounded border">إِنَّ</span>
+                                </div>
+                            </div>
+                            <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between items-center">
+                                <span className="font-bold text-slate-700">Covers ~50%</span>
+                                <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div className="h-full bg-blue-500 w-1/2"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Card 2: The Urdu Advantage */}
+                        <div className="bg-white rounded-2xl p-6 card-shadow border-t-4 border-emerald-500 relative overflow-hidden group hover:translate-y-[-4px] transition-transform">
+                            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                                <Brain size={80} className="text-emerald-500" />
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-700 mb-2 flex items-center gap-2">
+                                <span className="bg-emerald-100 text-emerald-600 text-xs px-2 py-1 rounded">Group 2</span>
+                                Urdu Common Words
+                            </h3>
+                            <div className="text-4xl font-bold text-emerald-600 mb-1">165 Words</div>
+                            <p className="text-sm text-slate-500 mb-4">Occur 30,974 times in Quran</p>
+                            <div className="bg-slate-100 rounded-lg p-3 text-sm text-slate-600">
+                                <p className="mb-2 font-semibold">You already know these!</p>
+                                <div className="flex gap-2 flex-wrap urdu-text text-lg">
+                                    <span className="bg-white px-2 py-1 rounded border">كِتَاب</span>
+                                    <span className="bg-white px-2 py-1 rounded border">جَنَّة</span>
+                                    <span className="bg-white px-2 py-1 rounded border">قَلَم</span>
+                                </div>
+                            </div>
+                            <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between items-center">
+                                <span className="font-bold text-slate-700">Covers ~40%</span>
+                                <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div className="h-full bg-emerald-500 w-[40%]"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Card 3: The Result */}
+                        <div className="bg-slate-900 rounded-2xl p-6 card-shadow relative overflow-hidden text-white flex flex-col justify-center">
+                             <div className="absolute top-0 right-0 p-4 opacity-10">
+                                <CheckCircle2 size={80} className="text-white" />
+                            </div>
+                            <h3 className="text-lg font-medium text-slate-300 mb-4">Total Coverage</h3>
+                            <div className="text-6xl font-bold text-emerald-400 mb-2">90%</div>
+                            <p className="text-slate-300 mb-6">By mastering just 308 words, you unlock the meaning of nearly every line in the Quran.</p>
+                            
+                            <div className="w-full bg-slate-800 rounded-full h-4 overflow-hidden mb-2">
+                                <div className="flex h-full w-[90%]">
+                                    <div className="bg-blue-500 h-full w-[55%]"></div>
+                                    <div className="bg-emerald-500 h-full w-[45%]"></div>
+                                </div>
+                            </div>
+                            <div className="flex justify-between text-xs text-slate-400">
+                                <div className="flex items-center gap-1"><div className="w-2 h-2 bg-blue-500 rounded-full"></div> Particles</div>
+                                <div className="flex items-center gap-1"><div className="w-2 h-2 bg-emerald-500 rounded-full"></div> Cognates</div>
+                                <div>Remaining 10%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* How it works section */}
+                    <div className="bg-white rounded-xl p-8 card-shadow">
+                        <h3 className="text-2xl font-bold text-slate-800 mb-6 border-b pb-4">Dr. Mujahid Ahmad's Strategy</h3>
+                        <div className="grid md:grid-cols-3 gap-8">
+                            <Step 
+                                num="1" 
+                                title="Learn the Glue" 
+                                desc="First, focus on the 143 particles, prepositions, and pronouns. These are the 'glue' that holds sentences together."
+                            />
+                            <Step 
+                                num="2" 
+                                title="Activate Urdu" 
+                                desc="Realize that you already use 165 Quranic nouns in daily Urdu conversation (e.g., Haq, Sabr, Shukr, Kursi)."
+                            />
+                            <Step 
+                                num="3" 
+                                title="Focus on the Rest" 
+                                desc="With 90% covered, you only need to focus your energy on learning the remaining unique 10% of vocabulary."
+                            />
+                        </div>
+                    </div>
+
+                </div>
+            );
+        };
+
+        const Step = ({ num, title, desc }) => (
+            <div className="flex gap-4">
+                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-lg">
+                    {num}
+                </div>
+                <div>
+                    <h4 className="font-bold text-slate-800 mb-2">{title}</h4>
+                    <p className="text-slate-600 text-sm leading-relaxed">{desc}</p>
+                </div>
+            </div>
+        );
+
+        // --- View: Dictionary ---
+        const DictionaryView = () => {
+            const [search, setSearch] = useState('');
+            const [filter, setFilter] = useState('All'); // All, Urdu-Common, Multi-Used
+
+            const filteredData = useMemo(() => {
+                return VOCAB_DATA.filter(item => {
+                    const matchesSearch = 
+                        item.arabic.includes(search) || 
+                        item.urdu.includes(search) || 
+                        item.english.toLowerCase().includes(search.toLowerCase());
+                    const matchesFilter = filter === 'All' || item.category === filter;
+                    return matchesSearch && matchesFilter;
+                });
+            }, [search, filter]);
+
+            return (
+                <div className="space-y-6">
+                    <div className="bg-white p-6 rounded-xl card-shadow space-y-4">
+                        <div className="flex flex-col md:flex-row gap-4 justify-between">
+                            <h2 className="text-2xl font-bold text-slate-800">Word List</h2>
+                            
+                            {/* Filters */}
+                            <div className="flex gap-2 bg-slate-100 p-1 rounded-lg self-start">
+                                {['All', 'Multi-Used', 'Urdu-Common'].map(f => (
+                                    <button
+                                        key={f}
+                                        onClick={() => setFilter(f)}
+                                        className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                                            filter === f ? 'bg-white text-emerald-700 shadow-sm font-medium' : 'text-slate-500 hover:text-emerald-600'
+                                        }`}
+                                    >
+                                        {f}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Search Bar */}
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+                            <input 
+                                type="text" 
+                                placeholder="Search in English, Urdu or Arabic..." 
+                                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all text-right md:text-left"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {filteredData.map(word => (
+                            <div key={word.id} className="bg-white p-5 rounded-xl border border-slate-100 hover:border-emerald-200 transition-all hover:shadow-md group">
+                                <div className="flex justify-between items-start mb-3">
+                                    <span className={`text-xs px-2 py-1 rounded-full ${
+                                        word.category === 'Urdu-Common' ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'
+                                    }`}>
+                                        {word.category}
+                                    </span>
+                                    <span className="text-slate-300 text-xs">#{word.id}</span>
+                                </div>
+                                <div className="text-center space-y-2">
+                                    <div className="text-4xl arabic-text text-emerald-800 mb-4" dir="rtl">{word.arabic}</div>
+                                    <div className="h-px bg-slate-100 w-full my-2"></div>
+                                    <div className="flex justify-between items-center px-2">
+                                        <div className="text-left">
+                                            <p className="text-xs text-slate-400 uppercase tracking-wider">English</p>
+                                            <p className="font-medium text-slate-700">{word.english}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="text-xs text-slate-400 uppercase tracking-wider">Urdu</p>
+                                            <p className="font-medium text-slate-700 urdu-text text-lg" dir="rtl">{word.urdu}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {filteredData.length === 0 && (
+                        <div className="text-center py-20 text-slate-400">
+                            <p>No words found matching your search.</p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- View: Flashcards ---
+        const FlashcardView = () => {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [isFlipped, setIsFlipped] = useState(false);
+            
+            // Filter to just one category for better practice
+            const practiceSet = useMemo(() => VOCAB_DATA, []);
+            const currentWord = practiceSet[currentIndex];
+
+            const nextCard = () => {
+                setIsFlipped(false);
+                setTimeout(() => {
+                    setCurrentIndex((prev) => (prev + 1) % practiceSet.length);
+                }, 200);
+            };
+
+            return (
+                <div className="max-w-xl mx-auto py-10">
+                    <div className="text-center mb-8">
+                        <h2 className="text-2xl font-bold text-slate-800">Do you know this word?</h2>
+                        <p className="text-slate-500">Test your Urdu knowledge against Quranic vocabulary.</p>
+                    </div>
+
+                    <div 
+                        className="relative h-80 w-full perspective-1000 cursor-pointer"
+                        onClick={() => setIsFlipped(!isFlipped)}
+                    >
+                        <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`} style={{ transformStyle: 'preserve-3d', transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}>
+                            
+                            {/* Front */}
+                            <div className="absolute inset-0 bg-white rounded-2xl card-shadow border border-slate-100 flex flex-col items-center justify-center p-8 backface-hidden" style={{ backfaceVisibility: 'hidden' }}>
+                                <span className="text-xs text-slate-400 uppercase tracking-widest mb-4">Tap to reveal meaning</span>
+                                <div className="text-6xl arabic-text text-emerald-700 mb-6">{currentWord.arabic}</div>
+                            </div>
+
+                            {/* Back */}
+                            <div className="absolute inset-0 bg-emerald-600 rounded-2xl card-shadow flex flex-col items-center justify-center p-8 text-white rotate-y-180 backface-hidden" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+                                <div className="text-center space-y-4">
+                                    <div>
+                                        <p className="text-emerald-200 text-sm uppercase">Urdu Meaning</p>
+                                        <h3 className="text-3xl urdu-text mt-1">{currentWord.urdu}</h3>
+                                    </div>
+                                    <div className="w-16 h-px bg-emerald-400/50 mx-auto"></div>
+                                    <div>
+                                        <p className="text-emerald-200 text-sm uppercase">English</p>
+                                        <h3 className="text-2xl font-bold mt-1">{currentWord.english}</h3>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex justify-center mt-8 gap-4">
+                        <button 
+                            onClick={() => {
+                                setIsFlipped(false);
+                                setTimeout(() => setCurrentIndex(prev => prev === 0 ? practiceSet.length - 1 : prev - 1), 200);
+                            }}
+                            className="px-6 py-2 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium transition-colors"
+                        >
+                            Previous
+                        </button>
+                        <button 
+                            onClick={nextCard}
+                            className="px-6 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 font-medium shadow-lg shadow-emerald-200 transition-colors flex items-center gap-2"
+                        >
+                            Next Word <ArrowRight size={16} />
+                        </button>
+                    </div>
+                    
+                    <div className="text-center mt-6 text-slate-400 text-sm">
+                        Word {currentIndex + 1} of {practiceSet.length}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
